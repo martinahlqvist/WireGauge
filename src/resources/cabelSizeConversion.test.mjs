@@ -1,22 +1,20 @@
 import { expect, test } from "vitest";
 import { mmToAWG, areaToStandardSize } from "./cabelSizeConversion.mjs";
+import { standardWireSizes } from "./constants.mjs";
 
-test("mmToAWG less then 1mm conversions", () => {
+test("mmToAWG conversions below 1 mm²", () => {
     expect(mmToAWG(0.05)).toBe("30");
     expect(mmToAWG(0.08)).toBe("28");
-    expect(mmToAWG(0.14)).toBe("26");
+    expect(mmToAWG(0.14)).toBe("25");
     expect(mmToAWG(0.25)).toBe("23");
-    expect(mmToAWG(0.34)).toBe("22");
+    expect(mmToAWG(0.34)).toBe("21");
     expect(mmToAWG(0.38)).toBe("21");
     expect(mmToAWG(0.5)).toBe("20");
     expect(mmToAWG(0.75)).toBe("18");
 });
 
-test("mmToAWG less then 1mm conversions", () => {
+test("mmToAWG conversions from 1 mm²", () => {
     expect(mmToAWG(1)).toBe("17");
-});
-
-test("mmToAWG larger then 1mm conversions", () => {
     expect(mmToAWG(1.5)).toBe("15");
     expect(mmToAWG(2.5)).toBe("13");
     expect(mmToAWG(4)).toBe("11");
@@ -24,21 +22,36 @@ test("mmToAWG larger then 1mm conversions", () => {
     expect(mmToAWG(10)).toBe("7");
     expect(mmToAWG(16)).toBe("5");
     expect(mmToAWG(25)).toBe("3");
-    expect(mmToAWG(35)).toBe("2");
+    expect(mmToAWG(35)).toBe("1");
     expect(mmToAWG(50)).toBe("1/0");
-    expect(mmToAWG(70)).toBe("2/0");
-    expect(mmToAWG(95)).toBe("3/0");
-    expect(mmToAWG(120)).toBe("4/0");
+    expect(mmToAWG(70)).toBe("3/0");
+    expect(mmToAWG(95)).toBe("4/0");
 });
 
 test("mmToAWG: areas thicker than 4/0 are given in kcmil", () => {
-    expect(mmToAWG(150)).toBe("296 kcmil");
-    expect(mmToAWG(185)).toBe("365 kcmil");
+    expect(mmToAWG(120)).toBe("237 kcmil");
+    expect(mmToAWG(150)).toBe("297 kcmil");
+    expect(mmToAWG(185)).toBe("366 kcmil");
     expect(mmToAWG(240)).toBe("474 kcmil");
 });
 
+test("mmToAWG never gives a thinner wire than the area", () => {
+    const awgAreaMm2 = (awg) => {
+        const n = awg.includes("/") ? 1 - parseInt(awg) : Number(awg);
+        const diameter = 0.127 * Math.pow(92, (36 - n) / 39);
+        return (Math.PI * diameter * diameter) / 4;
+    };
+    for (const area of standardWireSizes) {
+        const awg = mmToAWG(area);
+        const awgArea = awg.endsWith("kcmil")
+            ? parseInt(awg) * 0.5067
+            : awgAreaMm2(awg);
+        expect(awgArea).toBeGreaterThanOrEqual(area);
+    }
+});
+
 // prettier-ignore
-test("mmToAWG: return empty string for null", () => {
+test("mmToAWG: return null for null", () => {
     expect(mmToAWG(null)).toBe(null);
 });
 

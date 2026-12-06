@@ -1,5 +1,8 @@
 import { expect, test } from "vitest";
-import { minimumWireSizeFormula } from "./minimumWireSizeFormula.mjs";
+import {
+    minimumWireSizeFormula,
+    INTERMITTENT_CURRENT_FACTOR,
+} from "./minimumWireSizeFormula.mjs";
 import { getMaxCurrentForArea } from "./getMaxCurrentForArea.mjs";
 
 // prettier-ignore
@@ -89,8 +92,60 @@ test("Size out of range när inte ens max antal parallella räcker", () => {
 });
 
 test("maxParallel = 1 stänger av parallella kablar", () => {
-    const result = minimumWireSizeFormula(750, 8.5, 1, "intermittent", "copper", 1);
+    const result = minimumWireSizeFormula(
+        750,
+        8.5,
+        1,
+        "intermittent",
+        "copper",
+        1,
+    );
     expect(result.recommended).toBe("Size out of range");
+});
+
+test("Decimalkomma tolkas som decimaltecken", () => {
+    expect(minimumWireSizeFormula("50", "2,5", "0,1").recommended).toBe(50);
+    expect(minimumWireSizeFormula(50, 2.5, "0,1").recommended).toBe(
+        minimumWireSizeFormula(50, 2.5, 0.1).recommended,
+    );
+});
+
+test("Ogiltig inmatning ger fel i stället för ett svar", () => {
+    expect(() => minimumWireSizeFormula(50, 2.5, "abc")).toThrow(TypeError);
+    expect(() => minimumWireSizeFormula(50, 2.5, 0)).toThrow(RangeError);
+    expect(() => minimumWireSizeFormula(-50, 2, 0.1)).toThrow(RangeError);
+    expect(() => minimumWireSizeFormula(50, 0, 0.1)).toThrow(RangeError);
+    expect(() => minimumWireSizeFormula(NaN, 2, 0.1)).toThrow(TypeError);
+    expect(() => minimumWireSizeFormula(50, 2, 0.1, "kort")).toThrow(
+        RangeError,
+    );
+    expect(() =>
+        minimumWireSizeFormula(50, 2, 0.1, undefined, "koppar"),
+    ).toThrow(RangeError);
+    expect(() =>
+        minimumWireSizeFormula(50, 2, 0.1, undefined, undefined, 0),
+    ).toThrow(RangeError);
+});
+
+test("Utelämnat spänningsfall ger standardvärdet 0.3 V", () => {
+    expect(minimumWireSizeFormula(10, 5).recommended).toBe(
+        minimumWireSizeFormula(10, 5, 0.3).recommended,
+    );
+});
+
+test("Intermittent drift har en övre gräns för strömmen", () => {
+    // Utan gräns skulle bara spänningsfallet avgöra: 300 A på 0.5 m ger då 6 mm²
+    const result = minimumWireSizeFormula(300, 0.5, 1, "intermittent");
+    expect(result.recommended).toBeGreaterThanOrEqual(35);
+    expect(300).toBeLessThanOrEqual(
+        getMaxCurrentForArea(result.recommended) * INTERMITTENT_CURRENT_FACTOR,
+    );
+});
+
+test("Aluminium kräver grövre kabel än koppar", () => {
+    const copper = minimumWireSizeFormula(50, 2.5, 0.1);
+    const aluminium = minimumWireSizeFormula(50, 2.5, 0.1, undefined, "aluminum");
+    expect(aluminium.recommended).toBeGreaterThan(copper.recommended);
 });
 
 // https://www.insulatedcables.co.in/electrical-cable-size-calculator.html

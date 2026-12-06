@@ -1,21 +1,15 @@
-import { AWG_TABLE, standardWireSizes } from "./constants.mjs";
+import { standardWireSizes } from "./constants.mjs";
 
 const KCMIL_IN_MM2 = 0.5067;
 
 /**
- * Konverterar en area i mm² till motsvarande AWG-storlek.
- * arean räknas om till standard storlek innan konvertering.
+ * Räknar om en area i mm² till AWG-nummer. Avrundar alltid till den grövre
+ * AWG-storleken (lägre nummer), så att AWG-kabeln aldrig blir klenare än
+ * den area som behövs.
  *
  * @param {number} area - area i mm²
- * @returns {string} AWG‑storlek
+ * @returns {number|null} AWG-nummer, där 0 = 1/0, -1 = 2/0 osv.
  */
-export function oldmmToAWG(area) {
-    const standardArea = areaToStandardSize(area);
-    if (!standardArea) return null;
-
-    return AWG_TABLE[standardArea] ?? null;
-}
-
 export function calculatedmm2ToAWG(area) {
     const standardArea = areaToStandardSize(area);
 
@@ -27,7 +21,9 @@ export function calculatedmm2ToAWG(area) {
     // diameter → AWG
     const awg = 36 - 39 * (Math.log(diameter / 0.127) / Math.log(92));
 
-    return Math.round(awg);
+    // Liten tolerans så att en area som exakt motsvarar en AWG-storlek inte
+    // avrundas ett steg för grovt på grund av flyttalsfel
+    return Math.floor(awg + 1e-9);
 }
 
 /**
@@ -35,7 +31,8 @@ export function calculatedmm2ToAWG(area) {
  * (1 kcmil = 0.5067 mm²), eftersom AWG-skalan slutar vid 4/0.
  *
  * @param {number} area - area i mm²
- * @returns {string|null} AWG‑storlek, t.ex. "14", "2/0" eller "296 kcmil"
+ * @returns {string|null} AWG‑storlek, t.ex. "13", "2/0" eller "297 kcmil". Avrundas
+ *   alltid till grövre storlek.
  */
 export function mmToAWG(area) {
     const awg = calculatedmm2ToAWG(area);
@@ -45,8 +42,9 @@ export function mmToAWG(area) {
 
     if (awg >= -3) return `${Math.abs(awg) + 1}/0`;
 
+    // Avrunda uppåt så att kcmil-värdet aldrig blir klenare än arean
     const kcmil = areaToStandardSize(area) / KCMIL_IN_MM2;
-    return `${Math.round(kcmil)} kcmil`;
+    return `${Math.ceil(kcmil)} kcmil`;
 }
 
 /**

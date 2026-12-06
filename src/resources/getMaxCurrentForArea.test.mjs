@@ -41,3 +41,10 @@ test("Ampacity increases with cable size", () => {
         );
     }
 });
+
+test("Aluminium tål lägre ström än koppar vid samma area", () => {
+    const copper = getMaxCurrentForArea(25);
+    const aluminium = getMaxCurrentForArea(25, false, "aluminium");
+    expect(aluminium).toBeLessThan(copper);
+    expect(aluminium).toBeCloseTo(copper * Math.sqrt(0.61), 6);
+});

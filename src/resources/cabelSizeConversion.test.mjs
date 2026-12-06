@@ -31,6 +31,12 @@ test("mmToAWG larger then 1mm conversions", () => {
     expect(mmToAWG(120)).toBe("4/0");
 });
 
+test("mmToAWG: areas thicker than 4/0 are given in kcmil", () => {
+    expect(mmToAWG(150)).toBe("296 kcmil");
+    expect(mmToAWG(185)).toBe("365 kcmil");
+    expect(mmToAWG(240)).toBe("474 kcmil");
+});
+
 // prettier-ignore
 test("mmToAWG: return empty string for null", () => {
     expect(mmToAWG(null)).toBe(null);

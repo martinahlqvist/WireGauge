@@ -16,12 +16,12 @@ console.log(
 );
 console.log(
     "65amp 12v 0.25m:",
-    minimumWireSizeFormula(65, 0.25, "copper", 0.01).recommended,
+    minimumWireSizeFormula(65, 0.25, 0.01, undefined, "copper").recommended,
     "mm²",
 );
 console.log(
     "10amp 12v 7m:",
-    minimumWireSizeFormula(10, 7, "copper", 0.01).recommended,
+    minimumWireSizeFormula(10, 7, 0.01, undefined, "copper").recommended,
     "mm²",
 );
 

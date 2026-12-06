@@ -9,7 +9,11 @@ import { standardWireSizes } from "./constants.mjs";
  * @param {*} spänningsfall volt
  * @param {*} duty
  * @param {*} material
- * @returns
+ * @param {number} maxParallel - högsta antal parallella kablar (standard 2)
+ * @returns {{theoreticalAreaByDrop: number, recommended: number|string,
+ *   cables: number, label: string}} `recommended` är arean per kabel och
+ *   `cables` antalet parallella kablar. Parallella kablar föreslås bara när
+ *   ingen enskild standardkabel räcker.
  */
 export function minimumWireSizeFormula(
     amps,
@@ -17,6 +21,7 @@ export function minimumWireSizeFormula(
     maxVoltageDrop,
     duty,
     material,
+    maxParallel = 2,
 ) {
     if (!material) {
         material = "copper";
@@ -38,15 +43,36 @@ export function minimumWireSizeFormula(
     const area = amps * length * rhoConverted;
     const requiredArea = (area / maxVoltageDrop) * heatAndCorrosionFactor;
 
-    const recommended = standardWireSizes.find((size) => {
-        const voltageDropOk = size >= requiredArea;
-        const heatOk = amps <= getMaxCurrentForArea(size);
+    for (let cables = 1; cables <= maxParallel; cables++) {
+        // Parallella kablar ligger tätt ihop, så räkna med nedsatt kapacitet
+        const isBundled = cables > 1;
+        const recommended = standardWireSizes.find((size) => {
+            const voltageDropOk = size * cables >= requiredArea;
+            const heatOk =
+                amps / cables <= getMaxCurrentForArea(size, isBundled);
 
-        return duty === "continuous" ? voltageDropOk && heatOk : voltageDropOk;
-    });
+            return duty === "continuous"
+                ? voltageDropOk && heatOk
+                : voltageDropOk;
+        });
+
+        if (recommended) {
+            return {
+                theoreticalAreaByDrop: requiredArea.toFixed(2) * 1,
+                recommended,
+                cables,
+                label:
+                    cables === 1
+                        ? `${recommended} mm²`
+                        : `${cables}×${recommended} mm²`,
+            };
+        }
+    }
 
     return {
         theoreticalAreaByDrop: requiredArea.toFixed(2) * 1,
-        recommended: recommended || "Size out of range",
+        recommended: "Size out of range",
+        cables: 0,
+        label: "Size out of range",
     };
 }

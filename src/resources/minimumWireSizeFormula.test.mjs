@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { minimumWireSizeFormula } from "./minimumWireSizeFormula.mjs";
+import { getMaxCurrentForArea } from "./getMaxCurrentForArea.mjs";
 
 // prettier-ignore
 test("Laddkretsen", () => {
@@ -54,6 +55,42 @@ test("Solpanel eller laddare", () => {
     expect(minimumWireSizeFormula(A, 5.5, drop).recommended).toBe(10);
     expect(minimumWireSizeFormula(A, 6.5, drop).recommended).toBe(10);
     expect(minimumWireSizeFormula(A, 8.5, drop).recommended).toBe(16);
+});
+
+test("Parallella kablar när en enskild kabel inte räcker", () => {
+    // Sutars exempel: 750 A, 17 m total kabel, 1 V → 229.5 mm² (2×120 hos Sutars)
+    const result = minimumWireSizeFormula(750, 8.5, 1, "intermittent");
+    expect(result.cables).toBe(2);
+    expect(result.recommended).toBe(150);
+    expect(result.label).toBe("2×150 mm²");
+});
+
+test("En enskild kabel föredras när den räcker", () => {
+    const result = minimumWireSizeFormula(50, 1.5, 0.1);
+    expect(result.cables).toBe(1);
+    expect(result.recommended).toBe(35);
+    expect(result.label).toBe("35 mm²");
+});
+
+test("Parallella kablar vid hög kontinuerlig ström", () => {
+    // 500 A kontinuerligt klarar ingen enskild kabel (240 mm² ≈ 415 A),
+    // två buntade kablar delar på strömmen
+    const result = minimumWireSizeFormula(500, 1, 1);
+    expect(result.cables).toBe(2);
+    expect(500 / 2).toBeLessThanOrEqual(
+        getMaxCurrentForArea(result.recommended, true),
+    );
+});
+
+test("Size out of range när inte ens max antal parallella räcker", () => {
+    const result = minimumWireSizeFormula(2000, 10, 0.1, "intermittent");
+    expect(result.recommended).toBe("Size out of range");
+    expect(result.cables).toBe(0);
+});
+
+test("maxParallel = 1 stänger av parallella kablar", () => {
+    const result = minimumWireSizeFormula(750, 8.5, 1, "intermittent", "copper", 1);
+    expect(result.recommended).toBe("Size out of range");
 });
 
 // https://www.insulatedcables.co.in/electrical-cable-size-calculator.html

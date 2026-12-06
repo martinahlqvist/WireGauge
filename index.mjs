@@ -4,37 +4,43 @@ import { calculateResistivity } from "./src/resources/calculateResistivity.mjs";
 import { mmToAWG } from "./src/resources/cabelSizeConversion.mjs";
 
 console.log(
-    "10amp 230v 25m:",
-    minimumWireSizeFormula(10, 25, 0.1).recommended,
-    "mm²",
+    "10amp 230v 25m 3%:",
+    minimumWireSizeFormula({ amps: 10, length: 25, systemVoltage: 230 }).label,
 );
 
 console.log(
-    "10amp 12v 5m:",
-    minimumWireSizeFormula(10, 5, 0.1).recommended,
-    "mm²",
+    "10amp 12v 5m 3%:",
+    minimumWireSizeFormula({ amps: 10, length: 5, systemVoltage: 12 }).label,
 );
 console.log(
-    "65amp 12v 0.25m:",
-    minimumWireSizeFormula(65, 0.25, 0.01, undefined, "copper").recommended,
-    "mm²",
+    "65amp 12v 0.25m 0.01V:",
+    minimumWireSizeFormula({
+        amps: 65,
+        length: 0.25,
+        systemVoltage: 12,
+        maxVoltageDrop: 0.01,
+        material: "copper",
+    }).label,
 );
 console.log(
-    "10amp 12v 7m:",
-    minimumWireSizeFormula(10, 7, 0.01, undefined, "copper").recommended,
-    "mm²",
+    "10amp 12v 7m 0.01V:",
+    minimumWireSizeFormula({
+        amps: 10,
+        length: 7,
+        systemVoltage: 12,
+        maxVoltageDrop: 0.01,
+        material: "copper",
+    }).label,
 );
 
 console.log(
-    "3amp 5V 1m:",
-    minimumWireSizeFormula(3, 1, 0.1).recommended,
-    "mm²",
+    "3amp 5V 1m 3%:",
+    minimumWireSizeFormula({ amps: 3, length: 1, systemVoltage: 5 }).label,
 );
 
 console.log(
-    "50amp 12V 3.5m:",
-    minimumWireSizeFormula(50, 3.5, 0.1).recommended,
-    "mm²",
+    "50amp 12V 3.5m 3%:",
+    minimumWireSizeFormula({ amps: 50, length: 3.5, systemVoltage: 12 }).label,
 );
 
 console.log(
@@ -45,36 +51,46 @@ console.log(
 
 console.log("Resistivitet för guld", calculateResistivity("gold"), "Ω·m");
 
+// Exemplen från Sutars lathund: 12 V-system med spänningsfall i volt
+const sutars = (amps, length, maxVoltageDrop, duty) =>
+    minimumWireSizeFormula({
+        amps,
+        length,
+        systemVoltage: 12,
+        maxVoltageDrop,
+        duty,
+    }).recommended;
+
 console.log("Laddkretsen");
 let A = 50;
 let drop = 0.1;
 console.log(
     A + "A med spänningsfall på " + drop + "V = ",
-    minimumWireSizeFormula(A, 1.5, drop).recommended,
+    sutars(A, 1.5, drop),
     "ska vara",
     35,
 );
 console.log(
     A + "A med spänningsfall på " + drop + "V = ",
-    minimumWireSizeFormula(A, 2.5, drop).recommended,
+    sutars(A, 2.5, drop),
     "ska vara",
     50,
 );
 console.log(
     A + "A med spänningsfall på " + drop + "V = ",
-    minimumWireSizeFormula(A, 3.5, drop).recommended,
+    sutars(A, 3.5, drop),
     "ska vara",
     70,
 );
 console.log(
     A + "A med spänningsfall på " + drop + "V = ",
-    minimumWireSizeFormula(A, 4.5, drop).recommended,
+    sutars(A, 4.5, drop),
     "ska vara",
     95,
 );
 console.log(
     A + "A med spänningsfall på " + drop + "V = ",
-    minimumWireSizeFormula(A, 5.5, drop).recommended,
+    sutars(A, 5.5, drop),
     "ska vara",
     120,
 );
@@ -84,25 +100,25 @@ A = 250;
 drop = 1;
 console.log(
     A + "A med spänningsfall på " + drop + "V = ",
-    minimumWireSizeFormula(A, 2.5, drop, "intermittent").recommended,
+    sutars(A, 2.5, drop, "intermittent"),
     "ska vara",
     25,
 );
 console.log(
     A + "A med spänningsfall på " + drop + "V = ",
-    minimumWireSizeFormula(A, 3.5, drop, "intermittent").recommended,
+    sutars(A, 3.5, drop, "intermittent"),
     "ska vara",
     35,
 );
 console.log(
     A + "A med spänningsfall på " + drop + "V = ",
-    minimumWireSizeFormula(A, 4.5, drop, "intermittent").recommended,
+    sutars(A, 4.5, drop, "intermittent"),
     "ska vara",
     50,
 );
 console.log(
     A + "A med spänningsfall på " + drop + "V = ",
-    minimumWireSizeFormula(A, 5.5, drop, "intermittent").recommended,
+    sutars(A, 5.5, drop, "intermittent"),
     "ska vara",
     70,
 );
@@ -111,19 +127,19 @@ A = 2;
 drop = 0.5;
 //console.log(
 //    A + "A med spänningsfall på " + drop + "V = ",
-//    minimumWireSizeFormula(A, 18, drop).recommended,
+//    sutars(A, 18, drop),
 //    "ska vara",
 //    2.5,
 //);
 console.log(
     A + "A med spänningsfall på " + drop + "V = ",
-    minimumWireSizeFormula(A, 20, drop).recommended,
+    sutars(A, 20, drop),
     "ska vara",
     4,
 );
 console.log(
     A + "A med spänningsfall på " + drop + "V = ",
-    minimumWireSizeFormula(A, 25, drop).recommended,
+    sutars(A, 25, drop),
     "ska vara",
     4,
 );
@@ -132,43 +148,43 @@ A = 50;
 drop = 0.5; // V
 console.log(
     A + "A med spänningsfall på " + drop + "V = ",
-    minimumWireSizeFormula(A, 2.5, drop).recommended,
+    sutars(A, 2.5, drop),
     "ska vara",
     10,
 );
 console.log(
     A + "A med spänningsfall på " + drop + "V = ",
-    minimumWireSizeFormula(A, 3.5, drop).recommended,
+    sutars(A, 3.5, drop),
     "ska vara",
     16,
 );
 console.log(
     A + "A med spänningsfall på " + drop + "V = ",
-    minimumWireSizeFormula(A, 4.5, drop).recommended,
+    sutars(A, 4.5, drop),
     "ska vara",
     25,
 );
 console.log(
     A + "A med spänningsfall på " + drop + "V = ",
-    minimumWireSizeFormula(A, 5.5, drop).recommended,
+    sutars(A, 5.5, drop),
     "ska vara",
     25,
 );
 console.log(
     A + "A med spänningsfall på " + drop + "V = ",
-    minimumWireSizeFormula(A, 6.5, drop).recommended,
+    sutars(A, 6.5, drop),
     "ska vara",
     25,
 );
 console.log(
     A + "A med spänningsfall på " + drop + "V = ",
-    minimumWireSizeFormula(A, 7.5, drop).recommended,
+    sutars(A, 7.5, drop),
     "ska vara",
     35,
 );
 console.log(
     A + "A med spänningsfall på " + drop + "V = ",
-    minimumWireSizeFormula(A, 8.5, drop).recommended,
+    sutars(A, 8.5, drop),
     "ska vara",
     35,
 );
@@ -177,43 +193,43 @@ A = 4;
 drop = 0.1; // V
 console.log(
     A + "A med spänningsfall på " + drop + "V = ",
-    minimumWireSizeFormula(A, 2.5, drop).recommended,
+    sutars(A, 2.5, drop),
     "ska vara",
     4,
 );
 console.log(
     A + "A med spänningsfall på " + drop + "V = ",
-    minimumWireSizeFormula(A, 3.5, drop).recommended,
+    sutars(A, 3.5, drop),
     "ska vara",
     6,
 );
 console.log(
     A + "A med spänningsfall på " + drop + "V = ",
-    minimumWireSizeFormula(A, 4.5, drop).recommended,
+    sutars(A, 4.5, drop),
     "ska vara",
     10,
 );
 console.log(
     A + "A med spänningsfall på " + drop + "V = ",
-    minimumWireSizeFormula(A, 5.5, drop).recommended,
+    sutars(A, 5.5, drop),
     "ska vara",
     10,
 );
 console.log(
     A + "A med spänningsfall på " + drop + "V = ",
-    minimumWireSizeFormula(A, 6.5, drop).recommended,
+    sutars(A, 6.5, drop),
     "ska vara",
     10,
 );
 console.log(
     A + "A med spänningsfall på " + drop + "V = ",
-    minimumWireSizeFormula(A, 7.5, drop).recommended,
+    sutars(A, 7.5, drop),
     "ska vara",
     16,
 );
 console.log(
     A + "A med spänningsfall på " + drop + "V = ",
-    minimumWireSizeFormula(A, 8.5, drop).recommended,
+    sutars(A, 8.5, drop),
     "ska vara",
     16,
 );
